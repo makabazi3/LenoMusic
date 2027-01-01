@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 extension Color {
@@ -11,7 +12,7 @@ struct LiquidGlass: ViewModifier {
     var radius: CGFloat = 24
     func body(content: Content) -> some View {
         content
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .background { RoundedRectangle(cornerRadius: radius, style: .continuous).fill(.ultraThinMaterial).overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(.white.opacity(0.38))) }
             .overlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
                     .strokeBorder(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.15), Color.jade.opacity(0.25), .white.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
@@ -82,9 +83,9 @@ struct Root: View {
                 }
                 HStack(spacing: 0) {
                     ForEach(Array(tabs.enumerated()), id: \.offset) { idx, t in
-                        Button { tab = idx } label: {
+                        Button { withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { tab = idx }; UIImpactFeedbackGenerator(style: .light).impactOccurred() } label: {
                             VStack(spacing: 3) {
-                                Image(systemName: t.1).font(.system(size: 20))
+                                Image(systemName: t.1).font(.system(size: 20)).scaleEffect(tab == idx ? 1.12 : 1)
                                 Text(t.0).font(.caption2)
                             }.frame(maxWidth: .infinity).padding(.vertical, 8)
                             .foregroundStyle(tab == idx ? Color.blue : Color.primary)

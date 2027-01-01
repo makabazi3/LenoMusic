@@ -7,7 +7,16 @@ struct NowPlaying: View {
     @State private var adding = false
     var body: some View {
         if let song = player.current {
-            ZStack { Color(red:0.13,green:0.13,blue:0.14).ignoresSafeArea()
+            ZStack {
+                ZStack {
+                    Color(red:0.16,green:0.14,blue:0.13)
+                    if let u = URL(string: song.cover) {
+                        AsyncImage(url: u) { phase in
+                            if let image = phase.image { image.resizable().aspectRatio(contentMode: .fill) }
+                        }.blur(radius: 60).opacity(0.55)
+                    }
+                    Color.black.opacity(0.35)
+                }.ignoresSafeArea()
             GeometryReader { proxy in
                 let edge = max(155, min(proxy.size.width - 62, proxy.size.height - 415))
                 ScrollView(showsIndicators: false) {
@@ -19,17 +28,17 @@ struct NowPlaying: View {
                             Button("歌词") { showingLyrics = true }.foregroundStyle(showingLyrics ? Color.jade : Color.secondary)
                             Spacer()
                             Color.clear.frame(width: 44, height: 44)
-                        }.font(.headline)
+                        }.font(.headline).foregroundStyle(.white)
                         if showingLyrics {
                             LyricPanel(clock: player.clock).frame(height: edge)
                         } else {
                             Button { showingLyrics = true } label: {
-                                Cover(track: song, size: edge).shadow(color: .black.opacity(0.11), radius: 18, y: 10)
+                                Cover(track: song, size: edge).shadow(color: .black.opacity(0.35), radius: 24, y: 14).scaleEffect(player.playing ? 1 : 0.92).animation(.spring(response: 0.45, dampingFraction: 0.85), value: player.playing)
                             }.buttonStyle(.plain)
                         }
                         VStack(spacing: 8) {
-                            Text(song.title).font(.title2.bold()).lineLimit(1)
-                            Text(song.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                            Text(song.title).font(.title2.bold()).foregroundStyle(.white).lineLimit(1)
+                            Text(song.artist).font(.subheadline).foregroundStyle(.white.opacity(0.65)).lineLimit(1)
                             Text(player.tag).font(.caption.bold()).foregroundStyle(Color.jade)
                                 .padding(.horizontal, 14).padding(.vertical, 6).liquidGlass(radius: 18)
                         }.padding(.top, 12)
