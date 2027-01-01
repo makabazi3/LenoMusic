@@ -234,6 +234,7 @@ import CryptoKit
         lyrics = []
         clock.seconds = 0
         duration = Double(queue[order.index].seconds)
+        nowPlaying()
         connect(localFirst: true)
     }
 
@@ -361,5 +362,6 @@ import CryptoKit
             MPMediaItemPropertyPlaybackDuration: duration, MPNowPlayingInfoPropertyElapsedPlaybackTime: clock.seconds,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0
         ]
+        MusicActivity.sync(title: song.title, artist: song.artist, playing: playing, elapsed: clock.seconds, duration: duration)
     }
 }
