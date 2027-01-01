@@ -7,7 +7,7 @@ struct NowPlaying: View {
     @State private var adding = false
     var body: some View {
         if let song = player.current {
-            ZStack { GlassBackdrop()
+            ZStack { Color(red:0.13,green:0.13,blue:0.14).ignoresSafeArea()
             GeometryReader { proxy in
                 let edge = max(155, min(proxy.size.width - 62, proxy.size.height - 415))
                 ScrollView(showsIndicators: false) {

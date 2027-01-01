@@ -2,7 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 extension Color {
-    static let jade = Color(red: 0.031, green: 0.46, blue: 0.34)
+    static let jade = Color(red: 0.98, green: 0.18, blue: 0.28)
     static let mintWash = Color.jade.opacity(0.10)
 }
 
@@ -49,34 +49,138 @@ struct Root: View {
     @EnvironmentObject var player: Player
     @State private var expanded = false
     @State private var file: URL?
+    @State private var tab = 0
+    let tabs = [("主页","house.fill"),("广播","dot.radiowaves.left.and.right"),("资料库","music.note.square.stack.fill"),("搜索","magnifyingglass")]
     var body: some View {
-        TabView {
-            NavigationStack { LibraryView() }
-                .tabItem { Label("歌单", systemImage: "music.note.list") }
-            NavigationStack { Tracks(page: .downloads) }
-                .tabItem { Label("下载", systemImage: "arrow.down.to.line") }
-        }
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let track = player.current {
-                HStack(spacing: 14) {
-                    Button { expanded = true } label: {
-                        HStack {
-                            Cover(track: track, size: 43)
-                            TrackTitle(track: track, subtitle: player.loading ? player.tag : track.artist)
-                            Spacer()
-                        }.contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                    Button(action: player.toggle) {
-                        Image(systemName: player.playing || player.loading ? "pause.fill" : "play.fill").frame(width: 38, height: 44)
+        ZStack(alignment: .bottom) {
+            Group {
+                switch tab {
+                case 0: NavigationStack { HomeView() }
+                case 1: NavigationStack { Tracks(page: .mix) }
+                case 2: NavigationStack { LibraryMenuView() }
+                default: NavigationStack { SearchView() }
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            VStack(spacing: 8) {
+                if let track = player.current {
+                    HStack(spacing: 12) {
+                        Button { expanded = true } label: {
+                            HStack(spacing: 10) {
+                                Cover(track: track, size: 40)
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(track.title).font(.subheadline.weight(.semibold)).foregroundStyle(.primary)
+                                    Text(player.loading ? player.tag : track.artist).font(.caption).foregroundStyle(.secondary)
+                                }.lineLimit(1)
+                                Spacer()
+                            }.contentShape(Rectangle())
+                        }.buttonStyle(.plain)
+                        Button(action: player.toggle) {
+                            Image(systemName: player.playing || player.loading ? "pause.fill" : "play.fill").font(.title3).foregroundStyle(.primary).frame(width: 36, height: 40)
+                        }
+                        Button { player.skip(1) } label: { Image(systemName: "forward.fill").foregroundStyle(.secondary).frame(width: 36, height: 40) }
+                    }.padding(.horizontal, 12).padding(.vertical, 6).liquidGlass(radius: 18)
+                }
+                HStack(spacing: 0) {
+                    ForEach(Array(tabs.enumerated()), id: \.offset) { idx, t in
+                        Button { tab = idx } label: {
+                            VStack(spacing: 3) {
+                                Image(systemName: t.1).font(.system(size: 20))
+                                Text(t.0).font(.caption2)
+                            }.frame(maxWidth: .infinity).padding(.vertical, 8)
+                            .foregroundStyle(tab == idx ? Color.jade : Color.primary)
+                            .background(tab == idx ? Color.primary.opacity(0.07) : Color.clear, in: Capsule())
+                        }.buttonStyle(.plain)
                     }
-                    Button { player.skip(1) } label: { Image(systemName: "forward.end.fill").frame(width: 38, height: 44) }
-                }.padding(.horizontal, 16).padding(.vertical, 10).liquidGlass(radius: 28).padding(.horizontal, 14).padding(.bottom, 6)
-            }
+                }.padding(6).liquidGlass(radius: 32)
+            }.padding(.horizontal, 16).padding(.bottom, 8)
         }
         .overlay(alignment: .top) { Notice() }
         .fullScreenCover(isPresented: $expanded) { NowPlaying() }
         .onOpenURL { if $0.isFileURL { file = $0 } }
         .sheet(isPresented: Binding(get: { file != nil }, set: { if !$0 { file = nil } })) { ImportView(initial: file) }
+    }
+}
+
+struct HomeView: View {
+    @EnvironmentObject var player: Player
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                Text("主页").font(.largeTitle.bold())
+                NavigationLink { Tracks(page: .mix) } label: {
+                    ZStack(alignment: .bottomLeading) {
+                        LinearGradient(colors: [Color(red:0.45,green:0.02,blue:0.08), Color(red:0.85,green:0.10,blue:0.20)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Image(systemName: "waveform").font(.system(size: 44, weight: .bold)).foregroundStyle(.white)
+                            Text("每日推荐").font(.title.bold()).foregroundStyle(.white)
+                            Text("新歌榜 · 热歌榜，免费畅听").font(.subheadline).foregroundStyle(.white.opacity(0.85))
+                        }.padding(22)
+                    }.frame(height: 300).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }.buttonStyle(.plain)
+                if !player.library.history.isEmpty {
+                    Text("最近播放").font(.title3.bold())
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 14) {
+                            ForEach(player.library.history.prefix(10)) { song in
+                                Button { player.play(player.library.history, at: song) } label: {
+                                    VStack(alignment: .leading, spacing: 6) {
+                                        Cover(track: song, size: 120)
+                                        Text(song.title).font(.subheadline.weight(.medium)).foregroundStyle(.primary).lineLimit(1).frame(width: 120, alignment: .leading)
+                                        Text(song.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1).frame(width: 120, alignment: .leading)
+                                    }
+                                }.buttonStyle(.plain)
+                            }
+                        }
+                    }
+                }
+                Text("我的歌单").font(.title3.bold())
+                if player.library.playlists.isEmpty {
+                    Text("去资料库新建歌单，或搜索歌曲开始听").font(.subheadline).foregroundStyle(.secondary)
+                }
+                ForEach(player.library.playlists) { list in
+                    NavigationLink { Tracks(page: .list(list.id)) } label: {
+                        HStack(spacing: 14) {
+                            Cover(track: list.tracks.first, size: 56)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(list.title).font(.headline).foregroundStyle(.primary).lineLimit(1)
+                                Text("\(list.tracks.count) 首歌曲").font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }.buttonStyle(.plain)
+                    Divider()
+                }
+            }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 150)
+        }.navigationBarHidden(true)
+    }
+}
+
+struct LibraryMenuView: View {
+    @EnvironmentObject var player: Player
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("资料库").font(.largeTitle.bold()).padding(.bottom, 18)
+                row("music.note.list", "播放列表") { LibraryView() }
+                row("arrow.down.to.line", "下载") { Tracks(page: .downloads) }
+                row("clock.arrow.circlepath", "最近播放") { Tracks(page: .history) }
+                row("sparkles", "每日推荐") { Tracks(page: .mix) }
+            }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 150)
+        }.navigationBarHidden(true)
+    }
+    func row<D: View>(_ icon: String, _ title: String, @ViewBuilder dest: () -> D) -> some View {
+        VStack(spacing: 0) {
+            NavigationLink { dest() } label: {
+                HStack(spacing: 16) {
+                    Image(systemName: icon).font(.title3).foregroundStyle(Color.jade).frame(width: 28)
+                    Text(title).font(.body).foregroundStyle(.primary)
+                    Spacer()
+                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                }.padding(.vertical, 14)
+            }.buttonStyle(.plain)
+            Divider().padding(.leading, 44)
+        }
     }
 }
 
