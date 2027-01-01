@@ -6,6 +6,7 @@ struct NowPlaying: View {
     @State private var showingLyrics = false, adding = false
     var body: some View {
         if let song = player.current {
+            ZStack { GlassBackdrop()
             GeometryReader { proxy in
                 let edge = max(155, min(proxy.size.width - 62, proxy.size.height - 415))
                 ScrollView(showsIndicators: false) {
@@ -29,7 +30,7 @@ struct NowPlaying: View {
                             Text(song.title).font(.title2.bold()).lineLimit(1)
                             Text(song.artist).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
                             Text(player.tag).font(.caption.bold()).foregroundStyle(Color.jade)
-                                .padding(.horizontal, 12).padding(.vertical, 5).background(Color.mintWash, in: Capsule())
+                                .padding(.horizontal, 14).padding(.vertical, 6).liquidGlass(radius: 18)
                         }.padding(.top, 12)
                         Timeline(clock: player.clock)
                         HStack {
@@ -39,7 +40,8 @@ struct NowPlaying: View {
                             Spacer()
                             Button(action: player.toggle) {
                                 ZStack {
-                                    Circle().fill(Color.jade)
+                                    Circle().fill(LinearGradient(colors: [Color.jade.opacity(0.85), Color(red:0.02,green:0.35,blue:0.42)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                    Circle().strokeBorder(LinearGradient(colors: [.white.opacity(0.9), .white.opacity(0.1)], startPoint: .top, endPoint: .bottom), lineWidth: 1.2)
                                     if player.loading { ProgressView().tint(.white) }
                                     else { Image(systemName: player.playing ? "pause.fill" : "play.fill").foregroundStyle(.white) }
                                 }.frame(width: 68, height: 68)
@@ -53,6 +55,7 @@ struct NowPlaying: View {
                     }.padding(.horizontal, 26).padding(.bottom, 14)
                         .frame(minHeight: proxy.size.height)
                 }
+            }
             }
             .sheet(isPresented: $adding) { AddToList(song: song) }
             .overlay(alignment: .top) { Notice() }

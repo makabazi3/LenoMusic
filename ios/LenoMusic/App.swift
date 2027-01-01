@@ -6,6 +6,36 @@ extension Color {
     static let mintWash = Color.jade.opacity(0.10)
 }
 
+
+struct LiquidGlass: ViewModifier {
+    var radius: CGFloat = 24
+    func body(content: Content) -> some View {
+        content
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.85), .white.opacity(0.15), Color.jade.opacity(0.25), .white.opacity(0.55)], startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+            }
+            .overlay(alignment: .top) {
+                Capsule().fill(LinearGradient(colors: [.white.opacity(0.55), .clear], startPoint: .top, endPoint: .bottom))
+                    .frame(height: 14).padding(.horizontal, 18).blur(radius: 3).allowsHitTesting(false)
+            }
+            .shadow(color: .black.opacity(0.12), radius: 16, y: 8)
+    }
+}
+extension View { func liquidGlass(radius: CGFloat = 24) -> some View { modifier(LiquidGlass(radius: radius)) } }
+
+struct GlassBackdrop: View {
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [Color(red:0.90,green:0.98,blue:0.94), Color(red:0.82,green:0.93,blue:0.98), Color(red:0.96,green:0.92,blue:0.98)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            Circle().fill(Color.jade.opacity(0.28)).frame(width: 280).blur(radius: 60).offset(x: -130, y: -260)
+            Circle().fill(Color.cyan.opacity(0.30)).frame(width: 240).blur(radius: 55).offset(x: 150, y: -80)
+            Circle().fill(Color.purple.opacity(0.20)).frame(width: 260).blur(radius: 65).offset(x: 110, y: 300)
+        }.ignoresSafeArea()
+    }
+}
+
 @main struct LenoMusicApp: App {
     @StateObject private var player = Player()
     var body: some Scene {
@@ -40,7 +70,7 @@ struct Root: View {
                         Image(systemName: player.playing || player.loading ? "pause.fill" : "play.fill").frame(width: 38, height: 44)
                     }
                     Button { player.skip(1) } label: { Image(systemName: "forward.end.fill").frame(width: 38, height: 44) }
-                }.padding(.horizontal, 18).padding(.vertical, 8).background(.regularMaterial)
+                }.padding(.horizontal, 16).padding(.vertical, 10).liquidGlass(radius: 28).padding(.horizontal, 14).padding(.bottom, 6)
             }
         }
         .overlay(alignment: .top) { Notice() }
@@ -54,8 +84,7 @@ struct Notice: View {
     @EnvironmentObject var player: Player
     var body: some View {
         if !player.notice.isEmpty {
-            Text(player.notice).font(.subheadline.bold()).padding(12).background(.ultraThickMaterial, in: Capsule())
-                .shadow(color: .black.opacity(0.07), radius: 12).padding(8).allowsHitTesting(false)
+            Text(player.notice).font(.subheadline.bold()).padding(.horizontal,16).padding(.vertical,10).liquidGlass(radius: 22).padding(8).allowsHitTesting(false)
         }
     }
 }
@@ -95,12 +124,13 @@ struct LibraryView: View {
     private var lists: [Playlist] { player.library.playlists }
 
     var body: some View {
+        ZStack { GlassBackdrop()
         ScrollView {
             LazyVStack(spacing: 17) {
                 NavigationLink { SearchView() } label: {
                     Label("搜索歌曲、歌手", systemImage: "magnifyingglass")
                         .frame(maxWidth: .infinity, alignment: .leading).padding(13)
-                        .foregroundStyle(.secondary).background(Color.secondary.opacity(0.09), in: RoundedRectangle(cornerRadius: 17))
+                        .foregroundStyle(.secondary).liquidGlass(radius: 20)
                 }
                 NavigationLink { Tracks(page: .mix) } label: { MixBanner() }.buttonStyle(.plain)
                 HStack {
@@ -141,6 +171,7 @@ struct LibraryView: View {
                 if lists.isEmpty { Text("新建歌单，或导入你收藏的音乐").font(.subheadline).foregroundStyle(.secondary).padding(.top, 44) }
             }.padding(.horizontal, 20).padding(.vertical, 12)
         }
+        }
         .navigationTitle("我的歌单")
         .toolbar {
             NavigationLink { Tracks(page: .history) } label: { Image(systemName: "clock.arrow.circlepath").accessibilityLabel("最近播放") }
@@ -165,7 +196,7 @@ struct LibraryView: View {
             }
             Spacer()
             if !selecting { Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary) }
-        }.contentShape(Rectangle())
+        }.padding(12).liquidGlass(radius: 22).contentShape(Rectangle())
     }
 }
 
