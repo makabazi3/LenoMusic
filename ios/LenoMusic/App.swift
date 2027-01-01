@@ -87,7 +87,7 @@ struct Root: View {
                                 Image(systemName: t.1).font(.system(size: 20))
                                 Text(t.0).font(.caption2)
                             }.frame(maxWidth: .infinity).padding(.vertical, 8)
-                            .foregroundStyle(tab == idx ? Color.jade : Color.primary)
+                            .foregroundStyle(tab == idx ? Color.blue : Color.primary)
                             .background(tab == idx ? Color.primary.opacity(0.07) : Color.clear, in: Capsule())
                         }.buttonStyle(.plain)
                     }
