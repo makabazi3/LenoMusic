@@ -1,0 +1,23 @@
+name: Build unsigned IPA
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build unsigned app
+        run: |
+          xcodebuild -project ios/LenoMusic.xcodeproj -scheme LenoMusic -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package IPA
+        run: |
+          APP=$(find build -name "LenoMusic.app" -path "*Release-iphoneos*" | head -1)
+          echo "APP=$APP"
+          mkdir -p Payload
+          cp -R "$APP" Payload/
+          zip -r LenoMusic-unsigned.ipa Payload
+          ls -lh LenoMusic-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LenoMusic-unsigned-ipa
+          path: LenoMusic-unsigned.ipa
