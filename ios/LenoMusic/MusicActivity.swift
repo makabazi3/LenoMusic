@@ -11,6 +11,7 @@ struct MusicActivityAttributes: ActivityAttributes {
 }
 
 #if !WIDGET
+@available(iOS 16.1, *)
 enum MusicActivity {
     private static var activity: Activity<MusicActivityAttributes>?
     static func sync(title: String, artist: String, playing: Bool, elapsed: Double, duration: Double) {

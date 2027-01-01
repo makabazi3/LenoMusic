@@ -364,6 +364,6 @@ import CryptoKit
             MPMediaItemPropertyPlaybackDuration: duration, MPNowPlayingInfoPropertyElapsedPlaybackTime: clock.seconds,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0
         ]
-        MusicActivity.sync(title: song.title, artist: song.artist, playing: playing, elapsed: clock.seconds, duration: duration)
+        if #available(iOS 16.1, *) { MusicActivity.sync(title: song.title, artist: song.artist, playing: playing, elapsed: clock.seconds, duration: duration) }
     }
 }
