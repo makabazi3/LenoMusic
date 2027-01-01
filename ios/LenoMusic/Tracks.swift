@@ -28,7 +28,7 @@ struct Tracks: View {
     @State private var selection = Set<String>()
     @State private var name = ""
     var list: Playlist? { player.library.playlists.first { $0.id == page.listID } }
-    var canEdit: Bool { page == .downloads || page.listID != nil }
+    var canEdit: Bool { page == .downloads || page == .history || page.listID != nil }
     var title: String {
         switch page {
         case .downloads: return "我的下载"
@@ -86,7 +86,7 @@ struct Tracks: View {
                 } else if page == .mix && player.mixing {
                     ProgressView("正在加载推荐…").padding(.top, 100)
                 } else {
-                    Text(page == .downloads ? "还没有下载歌曲" : "暂无歌曲").foregroundStyle(.secondary).padding(.top, 100)
+                    Text(page == .downloads ? "还没有下载歌曲" : page == .history ? "还没有听歌记录，播放一首就会出现在这里" : "暂无歌曲").foregroundStyle(.secondary).padding(.top, 100)
                     NavigationLink("搜索歌曲") { SearchView() }
                 }
             }.padding(18)
@@ -97,6 +97,7 @@ struct Tracks: View {
                 Button("换一批") { Task { await player.mix(refresh: true) } }.disabled(player.mixing)
             } else {
                 if page.listID != nil { Button("重命名") { name = title; renaming = true } }
+                if page == .history && !songs.isEmpty { Button("清空") { deleting = true } }
                 NavigationLink { SearchView() } label: { Image(systemName: "magnifyingglass").accessibilityLabel("搜索") }
             }
         }
@@ -106,10 +107,11 @@ struct Tracks: View {
             Button("取消", role: .cancel) {}
             Button("保存") { if let id = page.listID { player.rename(id, name) } }.disabled(name.trim.isEmpty)
         }
-        .confirmationDialog(page == .downloads ? "同时删除所选的本地音频文件？" : "从歌单移除所选歌曲？",
+        .confirmationDialog(page == .history && !selecting ? "清空全部听歌记录？" : page == .downloads ? "同时删除所选的本地音频文件？" : "移除所选歌曲？",
                             isPresented: $deleting, titleVisibility: .visible) {
-            Button("确认删除 \(selection.count) 首", role: .destructive) {
-                player.remove(selection, from: page.listID)
+            Button(page == .history && !selecting ? "清空记录" : "确认删除 \(selection.count) 首", role: .destructive) {
+                if page == .history { if selecting { player.removeHistory(selection) } else { player.clearHistory() } }
+                else { player.remove(selection, from: page.listID) }
                 selecting = false
                 selection.removeAll()
             }

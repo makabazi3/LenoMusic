@@ -140,6 +140,8 @@ import CryptoKit
         inform("已添加到歌单")
     }
 
+    func clearHistory() { library.history.removeAll(); save() }
+    func removeHistory(_ ids: Set<String>) { library.history.removeAll { ids.contains($0.id) }; save() }
     func removeLists(_ ids: Set<UUID>) {
         library.playlists.removeAll { ids.contains($0.id) }
         save()
