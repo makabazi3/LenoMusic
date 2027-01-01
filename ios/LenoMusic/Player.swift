@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import AVFoundation
 import MediaPlayer
 import CryptoKit
@@ -47,6 +48,12 @@ import CryptoKit
 
     init() {
         Player.shared = self
+        NotificationCenter.default.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.nowPlaying() }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            if #available(iOS 17.0, *) { MusicActivity.end() }
+        }
         if let bytes = try? Data(contentsOf: database), let saved = try? JSONDecoder().decode(CollectionData.self, from: bytes) {
             library = saved
             library.downloads = saved.downloads.filter { local($0) != nil }
@@ -364,6 +371,6 @@ import CryptoKit
             MPMediaItemPropertyPlaybackDuration: duration, MPNowPlayingInfoPropertyElapsedPlaybackTime: clock.seconds,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0
         ]
-        if #available(iOS 17.0, *) { MusicActivity.sync(title: song.title, artist: song.artist, playing: playing, elapsed: clock.seconds, duration: duration) }
+        if #available(iOS 17.0, *) { MusicActivity.sync(title: song.title, artist: song.artist, playing: playing, elapsed: clock.seconds, duration: duration, cover: song.cover) }
     }
 }

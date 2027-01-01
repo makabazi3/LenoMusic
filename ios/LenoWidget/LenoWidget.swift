@@ -3,6 +3,22 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
+struct CoverThumb: View {
+    let url: String?
+    var size: CGFloat = 28
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: size*0.22).fill(Color(red:0.98,green:0.18,blue:0.28).opacity(0.25))
+            Image(systemName: "music.note").font(.system(size: size*0.45)).foregroundStyle(Color(red:0.98,green:0.18,blue:0.28))
+            if let url, let u = URL(string: url) {
+                AsyncImage(url: u) { phase in
+                    if let image = phase.image { image.resizable().aspectRatio(contentMode: .fill) }
+                }
+            }
+        }.frame(width: size, height: size).clipShape(RoundedRectangle(cornerRadius: size*0.22, style: .continuous))
+    }
+}
+
 @main struct LenoWidgetBundle: WidgetBundle {
     var body: some Widget { MusicLiveActivity() }
 }
@@ -11,8 +27,7 @@ struct MusicLiveActivity: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MusicActivityAttributes.self) { context in
             HStack(spacing: 12) {
-                Image(systemName: context.state.playing ? "waveform" : "pause.fill")
-                    .foregroundStyle(Color(red: 0.031, green: 0.46, blue: 0.34))
+CoverThumb(url: context.state.cover, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(context.state.title).font(.headline).lineLimit(1)
                     Text(context.state.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
@@ -28,7 +43,7 @@ struct MusicLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: "waveform").foregroundStyle(Color(red: 0.031, green: 0.46, blue: 0.34)).padding(.leading, 6)
+CoverThumb(url: context.state.cover, size: 40).padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.center) {
                     VStack(spacing: 2) {
@@ -42,7 +57,7 @@ struct MusicLiveActivity: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
                         if let end = context.state.endDate {
-                            ProgressView(timerInterval: Date()...end, countsDown: false).tint(Color(red: 0.031, green: 0.46, blue: 0.34))
+                            ProgressView(timerInterval: Date()...end, countsDown: false).tint(Color(red: 0.98, green: 0.18, blue: 0.28))
                         }
                         HStack(spacing: 44) {
                             Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.end.fill").font(.title3) }.buttonStyle(.plain)
@@ -52,11 +67,11 @@ struct MusicLiveActivity: Widget {
                     }.padding(.horizontal, 8)
                 }
             } compactLeading: {
-                Image(systemName: "waveform").foregroundStyle(Color(red: 0.031, green: 0.46, blue: 0.34))
+                CoverThumb(url: context.state.cover, size: 24)
             } compactTrailing: {
                 Image(systemName: context.state.playing ? "pause.fill" : "play.fill")
             } minimal: {
-                Image(systemName: "waveform").foregroundStyle(Color(red: 0.031, green: 0.46, blue: 0.34))
+                CoverThumb(url: context.state.cover, size: 24)
             }
         }
     }
