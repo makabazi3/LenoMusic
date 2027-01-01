@@ -57,7 +57,7 @@ struct Root: View {
             Group {
                 switch tab {
                 case 0: NavigationStack { HomeView() }
-                case 1: NavigationStack { Tracks(page: .mix) }
+                case 1: NavigationStack { RadioView() }
                 case 2: NavigationStack { LibraryMenuView() }
                 default: NavigationStack { SearchView() }
                 }
@@ -154,6 +154,62 @@ struct HomeView: View {
                 }
             }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 150)
         }.navigationBarHidden(true)
+    }
+}
+
+
+struct RadioView: View {
+    @EnvironmentObject var player: Player
+    @State private var loading = ""
+    let stations: [(String,String,String,[Color])] = [
+        ("流行电台","热门流行 · 连续播放","流行热歌",[.red,.orange]),
+        ("华语电台","华语经典与新声","华语经典",[.purple,.pink]),
+        ("欧美电台","欧美热门单曲","欧美流行",[.blue,.cyan]),
+        ("经典老歌","岁月金曲 · 百听不厌","经典老歌",[.brown,.orange]),
+        ("新歌电台","最新发行抢先听","新歌",[.green,.mint]),
+        ("伤感情歌","深夜emo专属","伤感情歌",[.indigo,.purple]),
+    ]
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                Text("广播").font(.largeTitle.bold())
+                NavigationLink { Tracks(page: .mix) } label: {
+                    ZStack(alignment: .bottomLeading) {
+                        LinearGradient(colors: [.black, Color(red:0.55,green:0.05,blue:0.12)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label("直播", systemImage: "dot.radiowaves.left.and.right").font(.caption.bold()).foregroundStyle(.white)
+                                .padding(.horizontal,10).padding(.vertical,5).background(Color.jade, in: Capsule())
+                            Text("每日推荐电台").font(.title.bold()).foregroundStyle(.white)
+                            Text("新歌榜 · 热歌榜").font(.subheadline).foregroundStyle(.white.opacity(0.8))
+                        }.padding(22)
+                    }.frame(height: 220).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                }.buttonStyle(.plain)
+                Text("电台").font(.title3.bold())
+                LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 16) {
+                    ForEach(stations, id: \.0) { st in
+                        Button { playStation(st) } label: {
+                            ZStack(alignment: .bottomLeading) {
+                                LinearGradient(colors: st.3, startPoint: .topLeading, endPoint: .bottomTrailing)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    if loading == st.0 { ProgressView().tint(.white) }
+                                    else { Image(systemName: "play.circle.fill").font(.title).foregroundStyle(.white) }
+                                    Text(st.0).font(.headline).foregroundStyle(.white)
+                                    Text(st.1).font(.caption).foregroundStyle(.white.opacity(0.85)).lineLimit(1)
+                                }.padding(14)
+                            }.frame(height: 150).clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        }.buttonStyle(.plain).disabled(!loading.isEmpty)
+                    }
+                }
+            }.padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 150)
+        }.navigationBarHidden(true)
+    }
+    func playStation(_ st: (String,String,String,[Color])) {
+        loading = st.0
+        Task {
+            let songs = (try? await Catalog.search(.net, st.2)) ?? []
+            loading = ""
+            if !songs.isEmpty { player.play(songs.shuffled()) }
+        }
     }
 }
 
