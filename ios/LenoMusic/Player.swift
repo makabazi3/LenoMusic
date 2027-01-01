@@ -8,6 +8,7 @@ import CryptoKit
 }
 
 @MainActor final class Player: ObservableObject {
+    static weak var shared: Player?
     @Published private(set) var library = CollectionData()
     @Published private(set) var current: Track?
     @Published private(set) var duration = 0.0
@@ -45,6 +46,7 @@ import CryptoKit
     private var noteTask: Task<Void, Never>?
 
     init() {
+        Player.shared = self
         if let bytes = try? Data(contentsOf: database), let saved = try? JSONDecoder().decode(CollectionData.self, from: bytes) {
             library = saved
             library.downloads = saved.downloads.filter { local($0) != nil }

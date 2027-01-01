@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -17,6 +18,9 @@ struct MusicLiveActivity: Widget {
                     Text(context.state.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
+                Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.end.fill") }.buttonStyle(.plain)
+                Button(intent: TogglePlayIntent()) { Image(systemName: context.state.playing ? "pause.fill" : "play.fill") }.buttonStyle(.plain)
+                Button(intent: NextTrackIntent()) { Image(systemName: "forward.end.fill") }.buttonStyle(.plain)
                 if let end = context.state.endDate {
                     Text(timerInterval: Date()...end, countsDown: true).font(.caption.monospacedDigit()).frame(width: 44)
                 }
@@ -36,9 +40,16 @@ struct MusicLiveActivity: Widget {
                     Image(systemName: context.state.playing ? "pause.fill" : "play.fill").padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    if let end = context.state.endDate {
-                        ProgressView(timerInterval: Date()...end, countsDown: false).tint(Color(red: 0.031, green: 0.46, blue: 0.34))
-                    }
+                    VStack(spacing: 8) {
+                        if let end = context.state.endDate {
+                            ProgressView(timerInterval: Date()...end, countsDown: false).tint(Color(red: 0.031, green: 0.46, blue: 0.34))
+                        }
+                        HStack(spacing: 44) {
+                            Button(intent: PreviousTrackIntent()) { Image(systemName: "backward.end.fill").font(.title3) }.buttonStyle(.plain)
+                            Button(intent: TogglePlayIntent()) { Image(systemName: context.state.playing ? "pause.fill" : "play.fill").font(.title2) }.buttonStyle(.plain)
+                            Button(intent: NextTrackIntent()) { Image(systemName: "forward.end.fill").font(.title3) }.buttonStyle(.plain)
+                        }
+                    }.padding(.horizontal, 8)
                 }
             } compactLeading: {
                 Image(systemName: "waveform").foregroundStyle(Color(red: 0.031, green: 0.46, blue: 0.34))
