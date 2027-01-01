@@ -96,7 +96,7 @@ struct Root: View {
             }.padding(.horizontal, 16).padding(.bottom, 8)
         }
         .overlay(alignment: .top) { Notice() }
-        .sheet(isPresented: $expanded) { NowPlaying().presentationDetents([.large]).presentationDragIndicator(.visible).presentationCornerRadius(28) }
+        .sheet(isPresented: $expanded) { NowPlaying().presentationDetents([.large]).presentationDragIndicator(.visible) }
         .onOpenURL { if $0.isFileURL { file = $0 } }
         .sheet(isPresented: Binding(get: { file != nil }, set: { if !$0 { file = nil } })) { ImportView(initial: file) }
     }
