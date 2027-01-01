@@ -366,13 +366,27 @@ import CryptoKit
         nowPlaying()
     }
 
+    private var artworkCache: [String: MPMediaItemArtwork] = [:]
     private func nowPlaying() {
         guard let song = current else { return }
-        MPNowPlayingInfoCenter.default().nowPlayingInfo = [
+        var info: [String: Any] = [
             MPMediaItemPropertyTitle: song.title, MPMediaItemPropertyArtist: song.artist,
             MPMediaItemPropertyPlaybackDuration: duration, MPNowPlayingInfoPropertyElapsedPlaybackTime: clock.seconds,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0
         ]
+        if let art = artworkCache[song.cover] { info[MPMediaItemPropertyArtwork] = art }
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        if artworkCache[song.cover] == nil, let url = URL(string: song.cover) {
+            Task { [weak self] in
+                guard let (data, _) = try? await URLSession.shared.data(from: url), let image = UIImage(data: data) else { return }
+                let art = MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+                await MainActor.run {
+                    guard let self else { return }
+                    self.artworkCache[song.cover] = art
+                    if self.current?.cover == song.cover { self.nowPlaying() }
+                }
+            }
+        }
         if #available(iOS 17.0, *) { MusicActivity.sync(title: song.title, artist: song.artist, playing: playing, elapsed: clock.seconds, duration: duration, cover: song.cover) }
     }
 }
